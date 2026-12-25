@@ -22,7 +22,7 @@ function reset(){
  for(let d of w.doors){d.open=false;d.amt=d.leaf.rotation.y=0}
  for(let k of w.keys)k.taken=false
  for(let e of w.foes){e.g.position.set(e.x,0,e.z);e.g.rotation.set(0,e.rot,0);e.g.visible=!e.guard;e.g.scale.setScalar(1);e.gone=!!e.guard;e.fade=0}
- objective();tip('서재 · 온실 · 침실에서 열쇠를 찾으세요',5)
+ objective();tip('저택을 탐색해 현관 열쇠 세 개를 찾으세요',5)
 }
 function start(){
  play('wind')
@@ -227,8 +227,8 @@ function caught(dt){
 }
 function map(){
  state='map';release();$('chase').pause()
- panel('저택 지도','<canvas id="map" width="700" height="750"></canvas><p><strong>◆ 남은 열쇠</strong>　　 <span style="color:#93e4ff">▲ 내 위치</span>　　 ▥ 옷장</p>',[['돌아가기',resume]])
- if(innerHeight<=560&&innerWidth>=innerHeight*1.5)$('panel').querySelector('p').innerHTML='<strong>◆ 남은 열쇠</strong><br><span style="color:#93e4ff">▲ 내 위치</span><br>▥ 옷장'
+ const divider=innerHeight<=560&&innerWidth>=innerHeight*1.5?'<br>':'　　 '
+ panel('저택 지도','<canvas id="map" width="700" height="750"></canvas><p><span style="color:#93e4ff">▲ 내 위치</span>'+divider+'▥ 옷장</p>',[['돌아가기',resume]])
  const c=$('map').getContext('2d')
  c.scale(22,22);c.translate(350/22,375/22);c.textAlign='center';c.textBaseline='middle'
  for(let b of w.blocks)if(b.wall){c.fillStyle='#8895a1';c.fillRect(b.x-b.a,b.z-b.b,b.a*2,b.b*2)}
@@ -236,8 +236,7 @@ function map(){
  for(let r of w.hides){c.fillStyle='#afc4cc';c.font='1.4px sans-serif';c.fillText('▥',r.x,r.z)}
  c.font='bold 1.18px Malgun Gothic,sans-serif'
  for(let i=0;i<3;i++)for(let s of [-1,1]){
- let name=rooms[+(s>0)][i],k=w.keys.find(k=>k.name===name&&!k.taken)
- c.fillStyle=k?'#ffda89':'#b7c6cf';c.fillText((k?'◆ ':'')+name,s*9.15,i*10-10)
+ c.fillStyle='#b7c6cf';c.fillText(rooms[+(s>0)][i],s*9.15,i*10-10)
  }
  c.fillStyle='#c9d6e0';c.fillText('중앙 복도',0,-3);c.fillText('현관',0,16)
  c.fillStyle='#ffca85';c.fillRect(-1.46,14.8,2.92,.4)
