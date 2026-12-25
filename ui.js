@@ -58,12 +58,12 @@ export function save(){try{localStorage.setItem('seolya_settings',JSON.stringify
 export function mix(){
  const v=cfg.muted?0:cfg.volume/100
  $('wind').volume=v*.63;$('door').volume=v*.9;$('chase').volume=v*.53
- $('audio').innerHTML=icon(cfg.muted?'mute':'volume');$('audio').title=cfg.muted?'소리 켜기':'소리 끄기'
+ $('latch').volume=v*.8; $('audio').innerHTML=icon(cfg.muted?'mute':'volume');$('audio').title=cfg.muted?'소리 켜기':'소리 끄기'
 }
 mix()
 export function play(name){$(name).play().catch(()=>{})}
 $('audio').onclick=()=>{cfg.muted=!cfg.muted;save();if(!cfg.muted)play('wind')}
-export function doorSfx(open){const a=$('door');a.currentTime=open?0:.86;a.ontimeupdate=()=>{if(open&&a.currentTime>.73)a.pause()};play('door')}
+export function doorSfx(open,gain=1){const a=$('door');a.volume=(cfg.muted?0:cfg.volume/100)*.9*gain;a.currentTime=open?0:.86;a.ontimeupdate=()=>{if(open&&a.currentTime>.73)a.pause()};play('door')}
 export const touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0&&innerWidth<950
 if(touch)document.body.classList.add('touch')
 export function panel(title,body,buttons){
@@ -78,5 +78,5 @@ export function settings(back){
 }
 export function guide(back){
  let items=touch?[['왼쪽 조이스틱','이동'],['화면 드래그','시점 이동'],['달리기 길게 누르기','전력 질주'],['사용','문 · 열쇠 · 옷장']]:[['W A S D','이동'],['마우스 / 방향키','시점 이동'],['Shift','달리기'],['E','문 열고 닫기 · 숨기 · 줍기'],['F','손전등'],['M / Esc','지도 / 일시정지']]
- panel('조작 방법','<p>저택 안의 <strong>황금 열쇠 세 개</strong>를 찾아<br>처음 들어온 현관으로 탈출하세요.</p>'+items.map(([a,b])=>'<div class="line"><kbd>'+a+'</kbd>'+b+'</div>').join('')+'<p>눈사람이 쫓아오면 문을 통과한 직후 <strong>등 뒤의 문을 닫거나</strong>, <strong>옷장</strong>에 숨어 발각 표시가 사라질 때까지 기다리세요.</p>',[['돌아가기',back]])
+ panel('조작 방법','<p>저택 안의 <strong>황금 열쇠 세 개</strong>를 찾아<br>처음 들어온 현관으로 탈출하세요.</p>'+items.map(([a,b])=>'<div class="line"><kbd>'+a+'</kbd>'+b+'</div>').join('')+'<p>달리기와 문소리가 눈사람을 부릅니다. 손잡이가 달칵하면 손전등을 끄고 숨을 곳을 찾으세요. 눈사람이 쫓아오면 문을 통과한 직후 <strong>등 뒤의 문을 닫거나</strong>, <strong>옷장</strong>에 숨어 발각 표시가 사라질 때까지 기다리세요.</p>',[['돌아가기',back]])
 }

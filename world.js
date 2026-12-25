@@ -65,8 +65,11 @@ export function mansion(){
  }
  if(name)label(group(leaf,.84),name,1.86,.128,1.13)
  merge(leaf)
+ const handle=group(leaf,1.49,1.22,0)
+ for(const side of [-1,1])box(handle,-.095,0,side*.217,.23,.045,.053,gold)
+ merge(handle)
  const swung={x:x-.842*Math.cos(rot)-.84*Math.sin(rot),z:z+.842*Math.sin(rot)-.84*Math.cos(rot),a:rot?.84:.077,b:rot?.077:.84}
- doors.push({x,z,rot,leaf,swung,open:false,amt:0,a:rot?.11:.85,b:rot?.85:.11})
+ doors.push({x,z,rot,leaf,handle,swung,open:false,amt:0,a:rot?.11:.85,b:rot?.85:.11})
  }
  for(let side of [-1,1]){
  wallAt(14*side,0,30,H,0x9b9690);wallAt(0,15*side,28,0)
@@ -154,6 +157,8 @@ export function mansion(){
  for(let j=0;j<8;j++){let x=Math.sin(j*PI/4)*.86,v=z+Math.cos(j*PI/4)*.86
  bar(stat,[0,3.14,z],[x,3.26,v],.034,brass);cyl(stat,x,3.39,v,.055,.06,.27,0xf5d5a4);ball(stat,x,3.56,v,.067,0xffdea0,lit).scale.y=1.6;glow(stat,x,3.55,v,.69,0xff9638,.48)}
  }
+ // A small side table in each room provides a second searchable surface.
+ for(const side of [-1,1])for(const center of [-10,0,10])table(side*6.8,center-2.6,1.12,.82,.82)
  // Library, dining room and winter garden
  for(let x of [-12.3,-5.95])shelf(x,5.53,0)
  shelf(-12.1,14.47,PI);carpetAt(-9.6,10,5.5,6)
@@ -200,8 +205,7 @@ export function mansion(){
  head.rotation.z=.19;merge(g)
  foes.push({g,x,z,rot})
  }
- snowman(.24,-3.6,0);snowman(-11.97,7.05,H);snowman(-9,-7.58,2.7);snowman(9.15,-8.02,-1.95);snowman(7.1,2.25,-2.2);snowman(-6.8,1.9,PI)
- snowman(-.24,9.45,PI);foes.at(-1).guard=true
+ snowman(0,0,0);snowman(0,0,0)
  const amb=new T.HemisphereLight(0x93bceb,0x645679,.214),moon=new T.DirectionalLight(0x8ecaff,.153)
  moon.position.set(-5,8,-2);scene.add(amb,moon)
  const lampLight=new T.SpotLight(0xffe6bd,58,19,.52,.57,1.55)
@@ -230,7 +234,7 @@ export function mansion(){
  torch.position.set(Math.min(.246,a*.207)+.009*Math.sin(p.step*.5),-.228+.007*Math.cos(p.step),-.38)
  lights.forEach((s,i)=>s.material.opacity=.47+.085*Math.sin(t*7+i*4)+.035*Math.sin(i+t*18))
  motes.position.y=Math.sin(t*.32)*.23;motes.position.x=Math.cos(t*.4)*.28
- for(let k of keys){k.g.rotation.y=t*1.82;k.g.position.y=1.38+.07*Math.sin(t*3);k.g.visible=!k.taken}
+ for(let k of keys){k.g.rotation.y=t*1.82;k.g.position.y=k.height+.035*Math.sin(t*3);k.g.visible=!k.taken}
  locks.forEach((l,i)=>l.visible=i>=p.count)
  r.autoClear=false;r.clear();r.render(scene,cam);r.clearDepth();if(!p.hide&&p.caught==null)r.render(held,view)
  }

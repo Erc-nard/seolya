@@ -19,9 +19,8 @@ function reset(){
  p={x:0,z:12.42,yaw:0,pitch:-.068,flash:true,stamina:1,step:0,count:0,hide:null,wait:0,safe:0}
  gameTime=evaded=elapsed=tipTimer=0;active=focus=null;$('hud').classList.remove('caught')
  stale=true;$('slats').hidden=true;$('chase').pause();$('prompt').innerHTML=''
- for(let d of w.doors){d.open=false;d.amt=d.leaf.rotation.y=0}
- for(let k of w.keys)k.taken=false
- for(let e of w.foes){e.g.position.set(e.x,0,e.z);e.g.rotation.set(0,e.rot,0);e.g.visible=!e.guard;e.g.scale.setScalar(1);e.gone=!!e.guard;e.fade=0}
+ for(let d of w.doors){d.open=false;d.amt=d.leaf.rotation.y=d.handle.rotation.z=0;d.closeIn=0}
+ setupRound()
  objective();tip('저택을 탐색해 현관 열쇠 세 개를 찾으세요',5)
 }
 function start(){
@@ -111,13 +110,13 @@ function interactable(){
  let opts=[]
  for(let k of w.keys)if(!k.taken&&dist(p,k)<2.15&&clear(p,k))opts.push({score:dist(p,k)-2,label:k.name+' 열쇠 줍기',use:()=>{
  k.taken=true;p.count++;objective()
- if(p.count===3){const guard=w.foes.find(e=>e.guard);guard.gone=false;guard.g.visible=true}
- tip(p.count===3?'현관 쪽에서 무언가 움직였다.':k.name+' 열쇠를 찾았다  ·  '+p.count+' / 3',3)}})
+ hear(p,12)
+ tip(p.count===3?'열쇠를 모두 찾았다. 현관으로 돌아가자.':k.name+' 열쇠를 찾았다  ·  '+p.count+' / 3',3)}})
  for(let c of w.hides){
  let f={x:c.fx,z:c.fz}
  if(dist(p,f)<1.75&&clear(p,f)&&((p.x-c.x)*Math.sin(c.rot)+(p.z-c.z)*Math.cos(c.rot)>.51))
  opts.push({score:dist(p,f)-.4-facing(c)*.8,label:'옷장에 숨기',use:()=>{
- p.hide=c;p.wait=active?2.35:.45;p.yaw=c.rot+Math.PI;p.pitch=0;$('slats').hidden=false;tip('',0);doorSfx(false)
+ p.hide=c;p.wait=2.35;p.retreated=false;p.yaw=c.rot+Math.PI;p.pitch=0;$('slats').hidden=false;tip('',0);doorSfx(false)
  }})
  }
  for(let d of w.doors){
@@ -144,7 +143,11 @@ function interactable(){
  }
  d.open=true
  }
+ d.closeIn=d.open?3.8:0
  stale=true;doorSfx(d.open)
+ // A hall door carries sound to the room directly behind it.
+ const source=d.rot && d.open ? {x:d.x+Math.sign(d.x)*1.8,z:d.z} : p
+ hear(source,29)
  }})
  }
  if(Math.abs(p.x)<1.74&&p.z>12.78)opts.push({score:1,label:p.count===3?'현관 열고 탈출하기':'현관 확인',use:()=>{if(p.count===3)end(true);else tip('열쇠가 '+(3-p.count)+'개 더 필요하다. 지도를 확인하자.')}})
@@ -152,19 +155,168 @@ function interactable(){
 }
 function use(){if(state==='play')interactable()?.use()}
 function toggle(){if(state==='play'&&!p.hide)p.flash=!p.flash}
+const roomSites=[
+ {name:'온실',side:-1,z:-10,primary:[-10.8,-11.55,1.12]},
+ {name:'식당',side:-1,z:0,primary:[-9,-1.97,1.14]},
+ {name:'서재',side:-1,z:10,primary:[-10.45,10.1,1.14]},
+ {name:'침실',side:1,z:-10,primary:[11.66,-8.1,1.14]},
+ {name:'음악실',side:1,z:0,primary:[10.7,-1.08,2.12]},
+ {name:'응접실',side:1,z:10,primary:[9.45,10,.88]}
+]
+const choose=items=>items[Math.floor(Math.random()*items.length)]
+const roomPoint=room=>({x:room.side*6.85,z:room.z+.85})
+let lastRooms=''
+function roomAt(pos){
+ if(Math.abs(pos.x)<=4)return null
+ return roomSites.find(room=>room.side===Math.sign(pos.x)&&Math.abs(pos.z-room.z)<=5)
+}
+function setupRound(){
+ const selected=[]
+ const pool=roomSites.slice()
+ for(let i=0;i<3;i++)selected.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0])
+ const signature=()=>selected.map(site=>site.name).sort().join('/')
+ if(lastRooms===signature())selected[2]=choose(pool)
+ lastRooms=signature()
+ w.keys.forEach((key,i)=>{
+  const site=selected[i]
+  const [x,z,height]=choose([site.primary,[site.side*6.8,site.z-2.6,1.05]])
+  Object.assign(key,{name:site.name,x,z,height,taken:false})
+  key.g.position.set(x,height,z);key.g.visible=true
+ })
+ const ambush=choose(roomSites)
+ const startRoom=choose(roomSites.filter(room=>room!==ambush&&room.z<10))
+ w.foes.forEach((enemy,i)=>{
+  const room=i===0?ambush:startRoom
+  resetHunter(enemy,room,i===0?'waiting':'patrol',i===0?0:5)
+ })
+}
+function cancelDoor(enemy){
+ if(enemy.checkDoor)enemy.checkDoor.handle.rotation.z=0
+ enemy.checkDoor=null
+}
+function resetHunter(enemy,room,mode,rest){
+ cancelDoor(enemy)
+ const spot=roomPoint(room)
+ enemy.g.position.set(spot.x,0,spot.z)
+ enemy.g.rotation.set(0,-room.side*Math.PI/2,0)
+ Object.assign(enemy,{mode,rest,goal:null,waypoint:null,noise:null,reactAt:0,nav:0,linger:0})
+}
+function relocate(enemy){
+ const far=roomSites.filter(room=>room!==roomAt(p)&&!clear(p,roomPoint(room)))
+ const ranked=(far.length?far:roomSites.slice()).sort((a,b)=>dist(p,roomPoint(b))-dist(p,roomPoint(a)))
+ const vacant=ranked.filter(room=>!w.foes.some(other=>other!==enemy&&roomAt(other.g.position)===room))
+ resetHunter(enemy,choose((vacant.length?vacant:ranked).slice(0,2)),'patrol',7+Math.random()*4)
+}
+function hear(source,radius){
+ if(p.hide||active)return
+ const available=w.foes.filter(enemy=>enemy.mode==='patrol'&&enemy.rest<=0&&dist(source,enemy.g.position)<=radius)
+ const listener=available.sort((a,b)=>dist(a.g.position,source)-dist(b.g.position,source))[0]
+ if(!listener)return
+ // Remember the sound's position even if the player immediately walks away.
+ listener.noise={x:source.x,z:source.z}
+ if(!listener.reactAt)listener.reactAt=elapsed+1.4+Math.random()*1.15
+}
+function takeStep(enemy,goal,speed,dt){
+ const pos=enemy.g.position
+ enemy.nav-=dt
+ if(clear(pos,goal,.32))enemy.waypoint=goal
+ else if(!enemy.waypoint||enemy.nav<=0||dist(pos,enemy.waypoint)<.12){
+  enemy.waypoint=route(pos,goal);enemy.nav=.45
+ }
+ const dx=enemy.waypoint.x-pos.x,dz=enemy.waypoint.z-pos.z
+ const distance=Math.hypot(dx,dz)
+ if(distance<.015)return
+ const step=Math.min(speed*dt,distance)
+ walk(pos,dx/distance*step,dz/distance*step,.31)
+ enemy.g.rotation.y=Math.atan2(dx,dz)
+ enemy.g.rotation.z=.035*Math.sin(elapsed*4)
+}
+function investigate(enemy,dt){
+ const pos=enemy.g.position
+ if(enemy.noise&&elapsed>=enemy.reactAt&&!enemy.checkDoor){
+  enemy.goal=enemy.noise;enemy.noise=null;enemy.reactAt=0
+  enemy.sweep=true;enemy.linger=0;enemy.nav=0;enemy.deadline=elapsed+32
+ }
+ if(enemy.checkDoor){
+  const door=enemy.checkDoor
+  enemy.knockTime-=dt
+  door.handle.rotation.z=.55*Math.max(0,Math.sin((1.5-enemy.knockTime)*8))
+  if(door.open||enemy.knockTime<=0){
+   cancelDoor(enemy)
+   if(!door.open){
+    if(inside(p.x,p.z,.3,door.swung)){enemy.goal=null;enemy.linger=2;return}
+    door.open=true;door.closeIn=4;stale=true
+    const gain=Math.max(0,1-dist(p,door)/17)
+    if(gain>.03)doorSfx(true,gain)
+   }
+  }
+  return
+ }
+ if(enemy.linger>0){enemy.linger-=dt;enemy.g.rotation.y+=dt*.55;return}
+ if(!enemy.goal||elapsed>enemy.deadline){
+  const destination=choose(roomSites.filter(room=>room!==roomAt(pos)))
+  enemy.goal=roomPoint(destination);enemy.sweep=false;enemy.deadline=elapsed+35
+ }
+ const here=roomAt(pos),there=roomAt(enemy.goal)
+ if(here!==there){
+  const room=here||there
+  const door=w.doors.find(d=>d.x===room.side*4&&d.z===room.z)
+  if(!door.open){
+   const approach={x:door.x+(here?1:-1)*room.side*.86,z:door.z}
+   if(dist(pos,approach)>.3){takeStep(enemy,approach,1.7,dt);return}
+   enemy.checkDoor=door;enemy.knockTime=1.5
+   const gain=Math.max(0,1-dist(p,door)/17)
+   if(gain>.025){
+    const latch=$('latch');latch.volume=(cfg.muted?0:cfg.volume/100)*gain;latch.currentTime=0;play('latch')
+    if(dist(p,door)<7)tip('달칵… 문손잡이가 움직인다.',1.4)
+   }
+   return
+  }
+  takeStep(enemy,{x:door.x+(here?-1:1)*room.side*.96,z:door.z},1.8,dt)
+  return
+ }
+ if(dist(pos,enemy.goal)<.56){
+  // Check a little farther into a noisy room before resuming the patrol.
+  if(enemy.sweep&&here){enemy.goal=roomPoint(here);enemy.sweep=false;enemy.linger=1.3}
+  else{enemy.goal=null;enemy.linger=2.3+Math.random()*2}
+ }else takeStep(enemy,enemy.goal,enemy.sweep?2.05:1.45,dt)
+}
+function advanceHunters(dt){
+ for(const door of w.doors){
+  if(!door.open||door.closeIn<=0)continue
+  door.closeIn=Math.max(.001,door.closeIn-dt)
+  if(door.closeIn>.002||[p,...w.foes.map(enemy=>enemy.g.position)].some(actor=>dist(actor,door)<2.05))continue
+  door.open=false;door.closeIn=0;stale=true
+  const gain=Math.max(0,1-dist(p,door)/9)
+  if(gain>.03)doorSfx(false,gain*.45)
+ }
+ if(p.hide){
+  if(!p.retreated&&p.wait<=0){
+   if(active)vanish()
+   for(const enemy of w.foes)if(enemy.rest<=0&&(enemy.mode==='patrol'||dist(enemy.g.position,p)<10))relocate(enemy)
+   p.retreated=true
+  }
+  return
+ }
+ for(const enemy of w.foes){
+  if(enemy.rest>0){enemy.rest=Math.max(0,enemy.rest-dt);continue}
+  if(enemy.mode==='patrol'&&!active)investigate(enemy,dt)
+ }
+}
 function vanish(){
  if(!active)return
- active.gone=true;active.fade=.62;active=null;evaded++;p.safe=1.8;$('chase').pause();tip('눈사람이 사라졌다.',2.2)
+ relocate(active);active=null;evaded++;p.safe=2.5;$('chase').pause();tip('눈사람이 사라졌다.',2.2)
 }
 function pursuit(dt){
  let danger=0
  for(let e of w.foes){
  let q=e.g.position
- if(e.gone){if(e.fade>0){e.fade-=dt;e.g.scale.setScalar(Math.max(.001,e.fade/.62));e.g.visible=e.fade>0}continue}
+ if(e.rest>0)continue
  if(active===e)continue
  let d=dist(q,p)
- if(!p.hide&&!active&&p.safe<=0&&d<(p.flash?9:6.5)&&(d<3.55||facing(q)>.58)&&clear(p,q)){
- active=e;e.delay=.91;e.lost=0;e.nav=0;tip('',0);$('chase').currentTime=0;play('chase')
+ const towardPlayer=((p.x-q.x)*Math.sin(e.g.rotation.y)+(p.z-q.z)*Math.cos(e.g.rotation.y))/(d||1)
+ if(!p.hide&&!active&&p.safe<=0&&clear(p,q)&&(d<1.85||(p.flash&&d<8.4&&facing(q)>.65)||(d<(p.flash?6:3.25)&&towardPlayer>.62))){
+ cancelDoor(e);active=e;e.target=null;e.lastSeen={x:p.x,z:p.z};e.delay=.91;e.lost=0;e.nav=0;tip('',0);$('chase').currentTime=0;play('chase')
  }
  }
  if(active){
@@ -173,14 +325,16 @@ function pursuit(dt){
  e.delay-=dt;e.nav-=dt;danger=.26+.2*Math.sin(elapsed*8)+.52*Math.max(0,1-d/6)
  if(p.hide){if(p.wait<=0)vanish()}
  else if(e.delay<=0){
- e.lost=clear(p,q)?0:e.lost+dt
+ const visible=clear(p,q)
+ if(visible)e.lastSeen={x:p.x,z:p.z}
+ e.lost=visible?0:e.lost+dt
  if(e.lost>4.2){vanish();return}
  if(d<1.025&&clear(p,q)){
  state='caught';release();p.caught=0;$('hud').classList.add('caught');return
  }
- const direct=clear(q,p,.316)
- if(direct)e.target=p
- else if(e.nav<=0||e.target===p||dist(q,e.target)<.1){e.target=route(q,p);e.nav=.24}
+ const goal=e.lastSeen
+ if(clear(q,goal,.316))e.target=goal
+ else if(!e.target||e.nav<=0||dist(q,e.target)<.1){e.target=route(q,goal);e.nav=.24}
  const v=e.target,n=dist(q,v)||1,s=Math.min(n,dt*(2.46+p.count*.147+Math.min(.63,d*.066)))
  walk(q,(v.x-q.x)*s/n,(v.z-q.z)*s/n,.31)
  e.g.rotation.z=Math.sin(elapsed*6)*.072;q.y=Math.sin(elapsed*8)*.037
@@ -202,14 +356,19 @@ function tick(dt){
  p.stamina=limit(p.stamina+dt*(fast?-.218:.139),0,1)
  if(!p.stamina)p.tired=true
  let speed=(fast?5.45:2.78)*dt/Math.max(1,len),co=Math.cos(p.yaw),si=Math.sin(p.yaw)
+ const beforeX=p.x,beforeZ=p.z
  walk(p,(x*co-z*si)*speed,(-z*co-x*si)*speed,.29)
+ if(fast && Math.hypot(p.x-beforeX,p.z-beforeZ)>.005){
+  p.noiseStep=(p.noiseStep||0)+Math.hypot(p.x-beforeX,p.z-beforeZ)
+  if(p.noiseStep>2.8){p.noiseStep=0;hear(p,21)}
+ }
  p.step+=len*speed*3.04
  }
  let cam=w.cam
  cam.position.set(p.x,1.58+Math.sin(p.step)*.028,p.z)
  if(p.hide)cam.position.set(p.hide.fx,1.53,p.hide.fz)
  cam.rotation.set(p.pitch,p.yaw,.004*Math.sin(p.step*.5),'YXZ')
- pursuit(dt)
+ advanceHunters(dt);pursuit(dt)
  focus=interactable()
  let str=focus?(p.hide&&p.wait>0?'':('<kbd>'+(touch?'사용':'E')+'</kbd>　'+focus.label)):''
  if(str!==p.lastStr){$('prompt').innerHTML=str;p.lastStr=str}
@@ -278,5 +437,5 @@ $('stick').onpointerup=$('stick').onpointercancel=()=>{stick.x=stick.z=0;$('nub'
 $('run').onpointerdown=e=>{e.target.setPointerCapture(e.pointerId);keys.ShiftLeft=1}
 $('run').onpointerup=$('run').onpointercancel=()=>keys.ShiftLeft=0
 $('pause').onclick=pause;$('plan').onclick=map;$('interact').onclick=use;$('light').onclick=toggle
-if(TEST)window.qa={get data(){return {w,p,state,active,evaded,keys}},tick,use,reset,start,map,resume,route,free,clear,walk,interactable,render:()=>w.render(renderer,p,elapsed)}
+if(TEST)window.qa={step(dt){elapsed+=dt;tick(dt)},hear,advanceHunters,get data(){return {w,p,state,active,evaded,keys}},tick,use,reset,start,map,resume,route,free,clear,walk,interactable,render:()=>w.render(renderer,p,elapsed)}
 
