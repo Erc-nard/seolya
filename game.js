@@ -55,7 +55,10 @@ function loop(now){
  if(state==='home'||!$('home').hidden)flakes(now)
  if(state==='play'){elapsed+=dt;gameTime+=dt;tick(dt);w.render(renderer,p,elapsed)}
  else if(state==='caught'){elapsed+=dt;caught(dt);w.render(renderer,p,elapsed)}
- if(renderer)canvas.style.filter=cfg.brightness===100?'none':'brightness('+cfg.brightness+'%)'
+ if(renderer){
+  const brightness=cfg.brightness*(p && !p.flash ? 0.9 : 1)
+  canvas.style.filter=brightness===100?'none':'brightness('+brightness+'%)'
+ }
  requestAnimationFrame(loop)
 }
 requestAnimationFrame(loop)
@@ -145,9 +148,7 @@ function interactable(){
  }
  d.closeIn=d.open?3.8:0
  stale=true;doorSfx(d.open)
- // A hall door carries sound to the room directly behind it.
- const source=d.rot && d.open ? {x:d.x+Math.sign(d.x)*1.8,z:d.z} : p
- hear(source,29)
+ hear(d,29,d)
  }})
  }
  if(Math.abs(p.x)<1.74&&p.z>12.78)opts.push({score:1,label:p.count===3?'현관 열고 탈출하기':'현관 확인',use:()=>{if(p.count===3)end(true);else tip('열쇠가 '+(3-p.count)+'개 더 필요하다. 지도를 확인하자.')}})
@@ -207,14 +208,36 @@ function relocate(enemy){
  const vacant=ranked.filter(room=>!w.foes.some(other=>other!==enemy&&roomAt(other.g.position)===room))
  resetHunter(enemy,choose((vacant.length?vacant:ranked).slice(0,2)),'patrol',7+Math.random()*4)
 }
-function hear(source,radius){
+function heardPosition(enemy,source,door){
+ const listener=enemy.g.position
+ if(door){
+  const normal=door.rot?'x':'z'
+  const point={x:door.x,z:door.z}
+  // Listeners in an adjoining room inspect their own side of the doorway.
+  let side=Math.sign(listener[normal]-door[normal])||1
+  if(enemy.mode==='patrol'&&door.open){
+   side=door.rot ? Math.sign(door.x) : Math.sign(door.z-p.z)||side
+  }
+  point[normal]+=side*.95
+  return point
+ }
+ // Sample a reachable patch around the last sound, in the room it came from.
+ for(let i=0;i<12;i++){
+  const angle=Math.random()*2*Math.PI,offset=.65+Math.random()*.8
+  const point={x:source.x+offset*Math.cos(angle),z:source.z+offset*Math.sin(angle)}
+  if(roomAt(point)===roomAt(source)&&free(point.x,point.z,.35)&&clear(source,point,.05))return point
+ }
+ return {x:Math.round(source.x*2)/2,z:Math.round(source.z*2)/2}
+}
+function hear(source,radius,door=null){
  if(p.hide||active)return
- const available=w.foes.filter(enemy=>enemy.mode==='patrol'&&enemy.rest<=0&&dist(source,enemy.g.position)<=radius)
- const listener=available.sort((a,b)=>dist(a.g.position,source)-dist(b.g.position,source))[0]
- if(!listener)return
- // Remember the sound's position even if the player immediately walks away.
- listener.noise={x:source.x,z:source.z}
- if(!listener.reactAt)listener.reactAt=elapsed+1.4+Math.random()*1.15
+ for(const enemy of w.foes){
+  const waiting=enemy.mode==='waiting'||enemy.mode==='search'
+  if(enemy.rest>0||dist(source,enemy.g.position)>(waiting?Math.min(10,radius):radius))continue
+  enemy.noise=heardPosition(enemy,source,door)
+  if(waiting)enemy.mode='search'
+  if(!enemy.reactAt)enemy.reactAt=elapsed+(waiting ? .4+Math.random()*.45 : 1.4+Math.random()*1.15)
+ }
 }
 function takeStep(enemy,goal,speed,dt){
  const pos=enemy.g.position
@@ -254,15 +277,24 @@ function investigate(enemy,dt){
  }
  if(enemy.linger>0){enemy.linger-=dt;enemy.g.rotation.y+=dt*.55;return}
  if(!enemy.goal||elapsed>enemy.deadline){
+  if(enemy.mode==='search'){
+   if(!enemy.noise)enemy.mode='waiting'
+   enemy.goal=null
+   return
+  }
   const destination=choose(roomSites.filter(room=>room!==roomAt(pos)))
   enemy.goal=roomPoint(destination);enemy.sweep=false;enemy.deadline=elapsed+35
  }
  const here=roomAt(pos),there=roomAt(enemy.goal)
  if(here!==there){
   const room=here||there
-  const door=w.doors.find(d=>d.x===room.side*4&&d.z===room.z)
+  const adjoining=here&&there&&here.side===there.side&&Math.abs(here.z-there.z)===10
+  const door=adjoining?w.doors.find(d=>d.x===room.side*9&&d.z===(here.z+there.z)/2):w.doors.find(d=>d.x===room.side*4&&d.z===room.z)
+  const normal=adjoining?'z':'x'
+  const direction=adjoining?Math.sign(there.z-here.z):(here?-1:1)*room.side
+  const doorwayPoint=offset=>({x:door.x,z:door.z,[normal]:door[normal]+direction*offset})
   if(!door.open){
-   const approach={x:door.x+(here?1:-1)*room.side*.86,z:door.z}
+   const approach=doorwayPoint(-.86)
    if(dist(pos,approach)>.3){takeStep(enemy,approach,1.7,dt);return}
    enemy.checkDoor=door;enemy.knockTime=1.5
    const gain=Math.max(0,1-dist(p,door)/17)
@@ -272,12 +304,13 @@ function investigate(enemy,dt){
    }
    return
   }
-  takeStep(enemy,{x:door.x+(here?-1:1)*room.side*.96,z:door.z},1.8,dt)
+  takeStep(enemy,doorwayPoint(.96),1.8,dt)
   return
  }
  if(dist(pos,enemy.goal)<.56){
   // Check a little farther into a noisy room before resuming the patrol.
-  if(enemy.sweep&&here){enemy.goal=roomPoint(here);enemy.sweep=false;enemy.linger=1.3}
+  if(enemy.mode==='search'){enemy.goal=null;enemy.linger=2.6;enemy.sweep=false}
+  else if(enemy.sweep&&here){enemy.goal=roomPoint(here);enemy.sweep=false;enemy.linger=1.3}
   else{enemy.goal=null;enemy.linger=2.3+Math.random()*2}
  }else takeStep(enemy,enemy.goal,enemy.sweep?2.05:1.45,dt)
 }
@@ -293,14 +326,14 @@ function advanceHunters(dt){
  if(p.hide){
   if(!p.retreated&&p.wait<=0){
    if(active)vanish()
-   for(const enemy of w.foes)if(enemy.rest<=0&&(enemy.mode==='patrol'||dist(enemy.g.position,p)<10))relocate(enemy)
+   for(const enemy of w.foes)if(enemy.rest<=0&&(enemy.mode!=='waiting'||dist(enemy.g.position,p)<10))relocate(enemy)
    p.retreated=true
   }
   return
  }
  for(const enemy of w.foes){
   if(enemy.rest>0){enemy.rest=Math.max(0,enemy.rest-dt);continue}
-  if(enemy.mode==='patrol'&&!active)investigate(enemy,dt)
+  if(enemy.mode!=='waiting'&&!active)investigate(enemy,dt)
  }
 }
 function vanish(){

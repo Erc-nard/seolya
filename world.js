@@ -169,7 +169,10 @@ export function mansion(){
  let x=-9+s*1.51,z=i*1.44;box(stat,x,.35,z,.72,.6,.69,edge);box(stat,x+s*.31,.78,z,.13,1.12,.71,oak);rect(x,z,.72,.7)
  cyl(stat,-9+s*.72,.94,z,.235,.19,.05,0xcac2ae);cyl(stat,-9+s*.42,1.05,z+.28,.066,.058,.28,brass)}
  table(-10.8,-11.6,1.8,1.34);key(-10.8,-11.55,'온실')
- for(let x of [-12.6,-6.17])for(let z of [-13.75,-11.2,-7])plant(x,z,1.05+rnd()*.31)
+ for(const x of [-12.6,-6.17]){
+  const rows=x===-12.6?[-13.75,-11.2,-7]:[-13.75,-11.2]
+  for(const z of rows)plant(x,z,1.05+rnd()*.31)
+ }
  for(let s of [-1,1])for(let z of [-3.72,3.72])plant(s*12.6,z)
  // Bedroom, music room and drawing room
  carpetAt(9,-10,5.3,7,1,0x7fabc3);table(11.66,-8.1,1.47,1.48);key(11.66,-8.1,'침실')
