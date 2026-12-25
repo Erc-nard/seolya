@@ -1,0 +1,13 @@
+{
+  "dependencies": {
+    "@fontsource/nanum-brush-script": "^5.3.1",
+    "@fontsource/noto-serif-kr": "^5.3.2",
+    "esbuild": "^0.28.2",
+    "three": "^0.169.0"
+  },
+  "name": "seolya",
+  "private": true,
+  "scripts": {
+    "build": "node build.cjs"
+  }
+}

@@ -1,0 +1,10 @@
+const fs=require('node:fs'),es=require('esbuild')
+process.chdir(__dirname)
+fs.mkdirSync('dist',{recursive:true})
+const uri=(s,t)=>"data:"+t+";base64,"+fs.readFileSync(s).toString("base64")
+let html=fs.readFileSync('index.html','utf8').replace("url('@@STROKE@@')","none")
+for(let [k,file,type] of [['ART','cover.png','image/png'],['BRUSH','node_modules/@fontsource/nanum-brush-script/files/nanum-brush-script-korean-400-normal.woff2','font/woff2'],['SERIF','node_modules/@fontsource/noto-serif-kr/files/noto-serif-kr-korean-700-normal.woff2','font/woff2'],...['wind','chase','door'].map(f=>[f,f+'.mp3','audio/mpeg'])])html=html.replace('@@'+k+'@@',()=>uri(file,type))
+let js=es.buildSync({entryPoints:['game.js'],bundle:true,format:'iife',write:false,minify:true,target:'es2020',define:{TEST:String(process.argv.includes('--test'))}}).outputFiles[0].text
+const licenses=['three','@fontsource/nanum-brush-script','@fontsource/noto-serif-kr'].map(p=>fs.readFileSync('node_modules/'+p+'/LICENSE','utf8')).join('\n')
+html=html.replace('@@CODE@@',()=>js.replace(/<\/script/gi,'<\\/script')).replace('@@LICENSES@@',()=>licenses)
+fs.writeFileSync(process.argv.includes('--test')?'test.html':'dist/index.html',html)

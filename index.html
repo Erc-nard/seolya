@@ -1,0 +1,53 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>설야 雪夜  |  눈사람의 저택</title>
+<style>
+@font-face{font-family:Brush;src:url("@@BRUSH@@")}@font-face{font-family:Myeong;src:url("@@SERIF@@");font-weight:700}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#03070c;color:#f7f6ef;font-family:"Malgun Gothic",sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}button{color:inherit;font:inherit;cursor:pointer;background:none;border:0;display:flex;align-items:center;justify-content:center;gap:.72em;padding:0;transition:.18s}button:focus-visible{outline:1px solid #ecc68d;outline-offset:5px}svg{width:1.18em;height:1.18em;stroke:currentColor;fill:none;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round;flex:none} [hidden]{display:none!important}.fill,#world{position:absolute;inset:0;width:100%;height:100%}#world{display:block}#home{background:#040a11 url("@@ART@@") center / cover}#home:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#020811a6,transparent 48%),linear-gradient(0deg,#010408b3,transparent 19%,transparent 87%,#01040833)}#flakes{pointer-events:none}
+#menu{--u:min(1vh,0.63vw);position:absolute;left:8.3%;top:47.5%;transform:translateY(-50%);width:calc(48 * var(--u));display:flex;flex-direction:column;align-items:center}
+#logo{width:100%;height:auto;filter:drop-shadow(0 4px 8px #02050ad1)}.sub{display:flex;width:86%;align-items:center;gap:1em;color:#e1e7e7;font:700 calc(2.48 * var(--u)) Myeong,serif;letter-spacing:.35em;white-space:nowrap;text-shadow:0 1px 7px black;margin-top:calc(-.8 * var(--u));padding-left:.35em}.sub:before,.sub:after{content:"";height:1px;background:linear-gradient(90deg,transparent,#c3d6dc);flex:1}.sub:after{transform:rotate(180deg)}
+nav{margin-top:calc(7 * var(--u));display:grid;gap:calc(1.1 * var(--u));width:87%}
+nav button{height:calc(7.3 * var(--u));font:700 calc(2.45 * var(--u)) Myeong,serif;color:#dbe3e7;letter-spacing:.16em;position:relative;isolation:isolate;text-shadow:0 1px 7px #0009}
+nav button:before{content:"";position:absolute;inset:-11% -6%;background:url('@@STROKE@@') center / 100% 100% no-repeat;z-index:-1;opacity:0;transform:scaleX(.82);transition:.22s}nav button:hover,nav button:focus-visible{color:white;transform:scale(1.055)}nav button:first-child{color:#fffaf5;font-size:calc(2.66 * var(--u))}nav button:first-child:before,nav button:hover:before,nav button:focus-visible:before{opacity:1;transform:none}nav:has(button:not(:first-child):is(:hover,:focus-visible)) button:first-child:before{opacity:0}
+#tools{position:absolute;right:3.35%;top:5.25%;display:flex;gap:16px}#tools button,.round{width:43px;height:43px;border-radius:50%;border:1px solid #dbecf64d;background:#07111b80;backdrop-filter:blur(4px);font-size:18px}#tools button:hover,.round:hover{background:#6c808666;border-color:#e7eded}footer{position:absolute;bottom:4.9%;left:3.65%;right:3.65%;display:flex;justify-content:space-between;align-items:center;font-size:clamp(11px,1.5vh,15px);letter-spacing:.06em;color:#c0cdd6}footer span{display:flex;align-items:center;gap:.75em}footer svg{font-size:1.2em}footer small{font:13px Georgia;letter-spacing:.18em}
+#veil{position:absolute;inset:0;background:#02070dbd;backdrop-filter:blur(8px);display:grid;place-items:center}#panel{width:min(90vw,440px);max-height:94vh;overflow:auto;padding:34px 35px;background:linear-gradient(145deg,#15232efa,#090e15fa);border:1px solid #9db8c442;box-shadow:0 16px 65px #000a;position:relative;text-align:center}h2{margin:0 0 24px;font:700 28px Myeong,serif;letter-spacing:.12em}p{line-height:1.8;font-size:14px;word-break:keep-all;color:#ced9df}strong{color:#ffda9e}.line{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #adced624;padding:10px 0;gap:10px;font-size:14px}
+kbd{display:inline-block;background:#ffffff0b;border:1px solid #bdd0dc66;border-radius:4px;padding:4px 7px;font:600 13px Arial;color:#fff;letter-spacing:.02em}.action{width:100%;padding:12px;margin-top:12px;font:700 17px Myeong,serif;background:#8e2529;letter-spacing:.08em}.action:hover{background:#b43335}.secondary{background:#ffffff0e}.secondary:hover{background:#ffffff23}input{accent-color:#cc4a45;width:45%}
+#hud{pointer-events:none;text-shadow:0 2px 5px #000,0 0 10px #000;background:radial-gradient(ellipse,transparent 32%,#01030a44 65%,#000b 105%);font-size:clamp(13px,1.9vh,19px)}
+#objective{position:absolute;left:3.5%;top:5%;font:700 1.15em Myeong,serif;letter-spacing:.06em}#keycount{display:flex;gap:.5em;margin-top:10px;color:#ffdf9e;align-items:center;font:600 .78em Arial}#keycount svg{width:1.5em;height:1.5em}#location{position:absolute;right:3.5%;top:5%;font:700 1.1em Myeong,serif;letter-spacing:.16em}
+#dot{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:5px;height:5px;border-radius:50%;background:white;box-shadow:0 0 4px black}
+#prompt,#tip,#danger,#hudhelp{position:absolute;text-align:center;left:50%;transform:translateX(-50%);width:max-content;max-width:90%;word-break:keep-all}#prompt{top:56%;font-weight:700;background:#030810b3;padding:8px 15px;border-radius:3px}#prompt:empty,#tip:empty{display:none}#tip{bottom:17%;background:linear-gradient(90deg,transparent,#02060ad9 20%,#02060ad9 80%,transparent);padding:12px 42px;font:700 1em Myeong,serif;color:#ffe4b4}#danger{top:10%;color:#ffb4ab;letter-spacing:.1em;font:700 1.2em Myeong,serif}#hudhelp{bottom:4%;font-size:.8em;opacity:.9}#hudhelp kbd{margin:0 5px 0 15px}
+#meter{position:absolute;bottom:6%;left:3.5%;width:13vw;height:4px;background:#ffffff30}#bar{height:100%;background:#d8ebed}#torch{position:absolute;bottom:5%;right:3.5%;display:flex;align-items:center;gap:10px}#red{box-shadow:inset 0 0 14vmin 1vmin #a10000;opacity:0}#slats{background:linear-gradient(90deg,#060403 0%,#130c08 25%,transparent 27%,transparent 73%,#100906 75%,#040302),repeating-linear-gradient(0deg,#090603 0%,#160f0a 8%,#2e1e13 9%,#02010266 9.5%,#0007 12%)}#map{width:min(100%,40vh);display:block;margin:auto}
+#mobile{display:none}.touch #mobile{display:block}.touch #hudhelp,.touch #torch{display:none}#mobile button,#stick{pointer-events:auto;position:absolute;border:1px solid #fff6;background:#09142196;border-radius:50%;width:50px;height:50px;font-weight:bold}#stick{width:110px;height:110px;left:5%;bottom:10%}#nub{width:42px;height:42px;background:#fffa;border-radius:100%;position:absolute;left:33px;top:33px}#interact{bottom:11%;right:6%;width:70px!important;height:70px!important}#run{bottom:9%;right:calc(6% + 84px)}#light{bottom:calc(11% + 85px);right:6%}#pause{right:3%;top:3%}#plan{right:calc(3% + 60px);top:3%}.touch #location{top:calc(3% + 58px)}.touch #tip{bottom:32%}
+@media(max-aspect-ratio:1/1){#home{background-position:66% center}#home:before{background:linear-gradient(90deg,#030914e8,transparent 92%),linear-gradient(0deg,#030914b3,transparent)}#menu{--u:min(1vh,1.34vw);left:2%;top:56%}#tools{gap:9px}footer small{display:none}footer{bottom:3%}#danger{top:21%}#prompt{top:58%}}
+@media(max-height:560px){#panel{padding:18px 28px}h2{margin-bottom:8px;font-size:21px}.line{padding:5px 0}.action{padding:7px;margin-top:7px}p{margin:8px 0;font-size:13px}#danger{top:15%}#tools button,.round{width:34px;height:34px;font-size:14px}}
+#hud.caught>*:not(#red){display:none!important}
+#run{font-size:13px;white-space:nowrap}
+.touch #hud:has(#prompt:not(:empty)) #tip{bottom:17%}
+@media(max-height:560px) and (min-aspect-ratio:3/2){
+ #panel:has(#map){width:min(94vw,630px);display:grid;grid-template-columns:1.15fr 1fr;column-gap:12px;align-items:center}
+ #map{grid-column:1;grid-row:1/4;width:min(100%,77vh)}
+ #panel:has(#map) p{line-height:2.5;text-align:left;padding-left:20%;white-space:pre-line}
+ #menu{--u:min(1.21vh,.61vw)}
+}
+.touch #hud:has(#prompt:not(:empty)) #tip{font-size:13px;max-width:55%;padding:8px 12px}
+@media(max-aspect-ratio:1/1){.touch #hud:has(#prompt:not(:empty)) #tip{bottom:31%;max-width:90%}}
+@media(max-aspect-ratio:4/5){
+ #home{background-size:auto 76%;background-repeat:no-repeat;background-position:89% top;background-color:#060f21}
+ #home:before{background:linear-gradient(180deg,transparent 33%,#060f2130 42%,#060f21ef 73%,#060f21 76%)}
+ #menu{--u:min(.74vh,1.34vw);top:71%;left:50%;transform:translate(-50%,-50%)}
+ footer{justify-content:center}
+}
+</style></head><body>
+<canvas id="world"></canvas>
+<section id="home" class="fill">
+<canvas id="flakes" class="fill"></canvas>
+<div id="menu"><canvas id="logo" width="1000" height="530" aria-label="설야"></canvas><div class="sub">눈사람의 저택</div>
+<nav><button id="start" data-icon="enter">게임 시작</button><button id="guide" data-icon="book">조작 방법</button><button id="config" data-icon="gear">설정</button></nav></div>
+<div id="tools"><button id="audio" data-icon="volume" title="소리 끄기"></button><button id="full" data-icon="full" title="전체 화면"></button></div>
+<footer><span data-icon="phones">헤드폰 착용을 권장합니다</span><small>v1.0</small></footer></section>
+<div id="hud" class="fill" hidden><div id="red" class="fill"></div><div id="slats" class="fill" hidden></div><div id="objective"><div id="task"></div><div id="keycount"></div></div><div id="location"></div><div id="danger"></div><div id="dot"></div><div id="prompt"></div><div id="tip"></div>
+<div id="meter"><div id="bar"></div></div><div id="hudhelp"><kbd>Shift</kbd> 달리기 <kbd>E</kbd> 상호작용 <kbd>M</kbd> 지도 <kbd>Esc</kbd> 일시정지</div><div id="torch" data-icon="light"><kbd>F</kbd></div>
+<div id="mobile"><div id="stick"><div id="nub"></div></div><button id="interact">사용</button><button id="run">달리기</button><button id="light" data-icon="light"></button><button id="pause" data-icon="pause"></button><button id="plan" data-icon="map"></button></div></div>
+<div id="veil" hidden><div id="panel"></div></div>
+<audio id="wind" src="@@wind@@" loop></audio><audio id="chase" src="@@chase@@" loop></audio><audio id="door" src="@@door@@"></audio>
+<script>@@CODE@@</script><!--
+@@LICENSES@@
+--></body></html>
